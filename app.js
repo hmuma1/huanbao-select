@@ -299,4 +299,145 @@
     $('srcBody').innerHTML = h;
     $('disclaimer').textContent = D.meta.disclaimer;
   })();
+
+  /* ==================== v3.0 增值服务 ==================== */
+  var SV = window.EPSERVICE;
+  var LEAD_KEY = 'huanxuan_lead_v1';
+
+  function hasLead() {
+    try { return !!(window.localStorage && localStorage.getItem(LEAD_KEY)); } catch (e) { return false; }
+  }
+  function fillDevSelect(sel) {
+    if (!sel) return;
+    D.categories.filter(function (c) { return c.id !== 'parts' && c.id !== 'tender'; })
+      .forEach(function (c) {
+        var o = document.createElement('option');
+        o.value = c.id; o.textContent = c.name; sel.appendChild(o);
+      });
+  }
+  fillDevSelect($('qDev'));
+  fillDevSelect($('tDev'));
+
+  /* ---- 留资弹层 ---- */
+  var pendingUnlock = null; // 解锁后执行的回调
+  function openLead(cb) {
+    pendingUnlock = cb;
+    $('leadMask').classList.add('on');
+    setTimeout(function () { if ($('ldName')) $('ldName').focus(); }, 50);
+  }
+  function closeLead() {
+    $('leadMask').classList.remove('on');
+    pendingUnlock = null;
+  }
+  if ($('ldCancel')) $('ldCancel').onclick = closeLead;
+  if ($('ldOk')) $('ldOk').onclick = function () {
+    var name = ($('ldName').value || '').trim();
+    var phone = ($('ldPhone').value || '').trim();
+    var intent = ($('ldIntent').value || '').trim();
+    if (!name || !phone) { alert('请填写称呼和联系电话'); return; }
+    if (!/^[\d+\-\s]{6,}$/.test(phone)) { alert('请填写有效的联系电话'); return; }
+    try {
+      localStorage.setItem(LEAD_KEY, JSON.stringify({
+        name: name, phone: phone, intent: intent, time: new Date().toISOString()
+      }));
+    } catch (e) { /* 隐私模式下无法存则仅本次解锁 */ }
+    var cb = pendingUnlock;
+    closeLead();
+    if (cb) cb();
+  };
+  if ($('leadMask')) $('leadMask').addEventListener('click', function (e) {
+    if (e.target === $('leadMask')) closeLead();
+  });
+
+  // 统一的「内容 + 门槛」渲染：未留资时上方给预览、下方遮罩；留资后完整显示+复制按钮
+  function gatedResult(container, previewHtml, fullHtml, fullText) {
+    if (hasLead()) {
+      container.innerHTML = fullHtml +
+        '<div class="unlocked-note">✓ 已解锁完整内容（信息仅存本地浏览器）</div>' +
+        '<button class="btn sm" id="cpBtn" style="margin-top:10px">复制文本</button>';
+      $('cpBtn').onclick = function () { copyText(fullText, this); };
+    } else {
+      container.innerHTML =
+        '<div class="lockbox">' +
+          '<div class="blur">' + previewHtml + '</div>' +
+          '<div class="gate">' +
+            '<div class="lk">🔒</div>' +
+            '<div class="t">完整清单 / 可复制文本</div>' +
+            '<div class="d">留电话后本地解锁，可查看完整内容并一键复制。</div>' +
+            '<button class="btn" id="unlockBtn">留电话解锁</button>' +
+          '</div>' +
+        '</div>';
+      $('unlockBtn').onclick = function () {
+        openLead(function () { gatedResult(container, previewHtml, fullHtml, fullText); });
+      };
+    }
+  }
+  function copyText(text, btn) {
+    var done = function () { var o = btn.textContent; btn.textContent = '✓ 已复制'; setTimeout(function () { btn.textContent = o; }, 1500); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text, done); });
+    } else { fallbackCopy(text, done); }
+  }
+  function fallbackCopy(text, done) {
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); done(); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  /* ---- 报价构成器 ---- */
+  if ($('qGen')) $('qGen').onclick = function () {
+    var dev = $('qDev').value;
+    var devName = (D.categories.filter(function (c) { return c.id === dev; })[0] || {}).name || '设备';
+    var items = SV.quote.common.slice();
+    (SV.quote.byDevice[dev] || []).forEach(function (x) { items.push(x); });
+
+    var previewRows = items.slice(0, 4).map(function (x) {
+      return '<div class="itemline"><span class="nm">' + esc(x.item) + '</span>' +
+        '<span class="mt">' + esc(x.desc) + '</span></div>';
+    }).join('');
+    var fullRows = items.map(function (x, i) {
+      return '<div class="itemline"><span class="nm">' + (i + 1) + '. ' + esc(x.item) + '</span>' +
+        '<span class="mt">金额：【自行填写】 · ' + esc(x.desc) + ' · ' + esc(x.note) + '</span></div>';
+    }).join('');
+    var fullHtml = panel('报价构成清单 · ' + esc(devName) + '（共 ' + items.length + ' 项）',
+      '<div class="note" style="margin-top:0">' + esc(SV.quote.disclaimer) + '</div>' + fullRows +
+      '<div class="src">' + esc(SV.quote.tips.join(' ')) + '</div>');
+    var fullText = '【报价构成参考 · ' + devName + '】\n' + SV.quote.disclaimer + '\n\n' +
+      items.map(function (x, i) {
+        return (i + 1) + '. ' + x.item + '｜金额：【自行填写】｜' + x.desc + '｜' + x.note;
+      }).join('\n') + '\n\n提示：\n' + SV.quote.tips.map(function (t, i) { return (i + 1) + '. ' + t; }).join('\n');
+    gatedResult($('qResult'), previewRows, fullHtml, fullText);
+  };
+
+  /* ---- 标书生成器 ---- */
+  if ($('tGen')) $('tGen').onclick = function () {
+    var p = {
+      project: ($('tProject').value || '').trim(),
+      buyer: ($('tBuyer').value || '').trim(),
+      dev: $('tDev').value,
+      scale: ($('tScale').value || '').trim()
+    };
+    var devName = (D.categories.filter(function (c) { return c.id === p.dev; })[0] || {}).name || '设备';
+    p.devName = devName;
+    var chapters = SV.tenderGen.chapters.map(function (ch) {
+      return { title: ch.title, text: ch.build(p) };
+    });
+    var fullText = '【投标草稿 · ' + (p.project || '项目') + '】\n' +
+      '说明：本草稿由本站按公开资料汇集整理，资质、业绩、报价金额等由投标人自行填写并对内容负责。\n\n' +
+      chapters.map(function (c) { return c.title + '\n' + c.text; }).join('\n\n') +
+      '\n\n常见废标/扣分点：\n' + SV.tenderGen.pitfalls.map(function (x, i) { return (i + 1) + '. ' + x; }).join('\n');
+
+    var previewHtml = chapters.slice(0, 2).map(function (c) {
+      return '<div style="margin-bottom:12px"><div style="color:var(--gold);font-weight:600">' + esc(c.title) + '</div>' +
+        '<div style="color:var(--dim);font-size:13px;white-space:pre-wrap">' + esc(c.text.slice(0, 160)) + '…</div></div>';
+    }).join('');
+    var fullHtml = chapters.map(function (c) {
+      return panel(c.title, '<div style="white-space:pre-wrap;font-size:13px;line-height:1.85">' + esc(c.text) + '</div>');
+    }).join('') +
+      panel('常见废标/扣分点', '<ol style="padding-left:20px;font-size:13px;line-height:2">' +
+        SV.tenderGen.pitfalls.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>');
+    gatedResult($('tResult'), previewHtml, fullHtml, fullText);
+  };
 })();
