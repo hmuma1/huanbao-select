@@ -4,7 +4,7 @@
    origin主要产地, price参考价格, use特点用途, img标本图文件名 */
 var STONES = [
 // ===== 自然元素类 =====
-{name:'自然金',alias:'狗头金/黄金',cat:'自然元素',formula:'Au',hardness:'2.5–3',density:'19.3',color:'金黄色，金属光泽',origin:'南非、澳大利亚、中国山东招远',price:'约 550 元/克（随金价）',use:'贵金属，首饰与投资；延展性极强',img:'gold.webp'},
+{name:'自然金',alias:'狗头金/黄金',cat:'自然元素',formula:'Au',hardness:'2.5–3',density:'19.3',color:'金黄色，金属光泽',origin:'南非、澳大利亚、中国山东招远',price:'约 550 元/克（随金价）',use:'贵金属，首饰与工业用料；延展性极强',img:'gold.webp'},
 {name:'自然银',alias:'白银',cat:'自然元素',formula:'Ag',hardness:'2.5–3',density:'10.5',color:'银白色，金属光泽',origin:'墨西哥、秘鲁、中国云南',price:'约 6 元/克（随银价）',use:'首饰、电子工业；导电性最佳',img:'silver.jpg'},
 {name:'自然铜',alias:'紫铜',cat:'自然元素',formula:'Cu',hardness:'3',density:'8.9',color:'铜红色，金属光泽',origin:'美国密歇根、智利、中国云南',price:'约 60 元/公斤',use:'工业原料；少见标本收藏',img:'copper.jpg'},
 {name:'金刚石',alias:'钻石',cat:'自然元素',formula:'C',hardness:'10',density:'3.52',color:'无色至各色，金刚光泽',origin:'南非、俄罗斯、澳大利亚、博茨瓦纳',price:'每克拉数千至数十万元',use:'珠宝顶级宝石；工业切削；自然界最硬',img:'diamond.jpg'},
@@ -18,7 +18,7 @@ var STONES = [
 {name:'黄铜矿',alias:'铜铁矿',cat:'硫化物',formula:'CuFeS₂',hardness:'3.5–4',density:'4.2',color:'黄铜色，金属光泽',origin:'智利、秘鲁、中国江西',price:'约 30–80 元/公斤',use:'最重要的铜矿石',img:'chalcopyrite.jpg'},
 {name:'方铅矿',alias:'铅矿',cat:'硫化物',formula:'PbS',hardness:'2.5',density:'7.5',color:'铅灰色，强金属光泽',origin:'美国密苏里、澳大利亚、中国云南',price:'约 20–50 元/公斤',use:'主要铅矿石；立方体解理完美',img:'galena.webp'},
 {name:'闪锌矿',alias:'锌矿',cat:'硫化物',formula:'ZnS',hardness:'3.5–4',density:'4.0',color:'黄褐至黑色，树脂光泽',origin:'美国、加拿大、中国云南',price:'约 20–60 元/公斤',use:'主要锌矿石；透明变种可作宝石',img:'sphalerite.webp'},
-{name:'辰砂',alias:'朱砂/丹砂',cat:'硫化物',formula:'HgS',hardness:'2–2.5',density:'8.1',color:'鲜红色，金刚光泽',origin:'中国湖南辰州、西班牙、墨西哥',price:'约 100–500 元/公斤',use:'中药、颜料；提炼汞；传统辟邪石材',img:'cinnabar.webp'},
+{name:'辰砂',alias:'朱砂/丹砂',cat:'硫化物',formula:'HgS',hardness:'2–2.5',density:'8.1',color:'鲜红色，金刚光泽',origin:'中国湖南辰州、西班牙、墨西哥',price:'约 100–500 元/公斤',use:'中药、颜料；提炼汞；传统矿物颜料',img:'cinnabar.webp'},
 {name:'雄黄',alias:'鸡冠石',cat:'硫化物',formula:'As₄S₄',hardness:'1.5–2',density:'3.6',color:'橙红色，树脂光泽',origin:'中国湖南、墨西哥',price:'约 50–200 元/公斤',use:'中药、颜料；有毒需谨慎',img:'orpiment.webp'},
 {name:'雌黄',alias:'黄砒',cat:'硫化物',formula:'As₂S₃',hardness:'1.5–2',density:'3.5',color:'柠檬黄色，珍珠光泽',origin:'中国湖南、马其顿',price:'约 50–200 元/公斤',use:'颜料、中药；古代用作修正液',img:'orpiment.webp'},
 {name:'辉钼矿',alias:'钼矿',cat:'硫化物',formula:'MoS₂',hardness:'1–1.5',density:'4.7',color:'铅灰色，金属光泽，有滑腻感',origin:'美国、智利、中国河南',price:'约 80–200 元/公斤',use:'主要钼矿石；固体润滑剂',img:'molybdenite.jpg'},
@@ -103,7 +103,7 @@ var STONES = [
 {name:'蓝田玉',alias:'蓝田美玉',cat:'玉石',formula:'CaCO₃（方解石质）',hardness:'3–4',density:'2.7',color:'白、黄绿，油脂光泽',origin:'中国陕西蓝田',price:'约 50–800 元/公斤',use:'中国四大名玉之一；历史名玉',img:'calcite.webp'},
 {name:'金丝玉',alias:'新疆金丝玉/戈壁玉',cat:'玉石',formula:'SiO₂（隐晶质石英岩）',hardness:'6.5–7',density:'2.6',color:'黄、红、白，油脂光泽',origin:'中国新疆戈壁滩',price:'约 100–5000 元/公斤',use:'文玩热门；戈壁籽料；色彩金黄',img:'quartz.webp'},
 {name:'黄龙玉',alias:'黄蜡石',cat:'玉石',formula:'SiO₂（隐晶质石英）',hardness:'6.5–7',density:'2.6',color:'黄、红，油脂光泽',origin:'中国云南龙陵、福建',price:'约 100–5000 元/公斤',use:'观赏石、玉雕；黄色为主',img:'yellow-chalcedony.webp'},
-{name:'南红玛瑙',alias:'南红',cat:'玉石',formula:'SiO₂（隐晶质）',hardness:'6.5–7',density:'2.6',color:'锦红、柿子红，油脂光泽',origin:'中国云南保山、四川凉山',price:'约 200–10000 元/公斤',use:'文玩热门；红色玛瑙；收藏升值',img:'quartz.webp'},
+{name:'南红玛瑙',alias:'南红',cat:'玉石',formula:'SiO₂（隐晶质）',hardness:'6.5–7',density:'2.6',color:'锦红、柿子红，油脂光泽',origin:'中国云南保山、四川凉山',price:'约 200–10000 元/公斤',use:'文玩热门；红色玛瑙；收藏赏玩',img:'quartz.webp'},
 {name:'战国红玛瑙',alias:'战国红',cat:'玉石',formula:'SiO₂（隐晶质）',hardness:'6.5–7',density:'2.6',color:'红黄缠丝，玻璃光泽',origin:'中国辽宁朝阳、河北宣化',price:'约 100–3000 元/公斤',use:'文玩玛瑙；色彩艳丽',img:'quartz.webp'},
 {name:'东陵玉',alias:'砂金石英',cat:'玉石',formula:'SiO₂（含铬云母）',hardness:'6.5–7',density:'2.6',color:'绿、红，玻璃光泽',origin:'印度、巴西、中国',price:'约 30–300 元/公斤',use:'石英岩玉；砂金效应',img:'quartz.webp'},
 {name:'京白玉',alias:'白石英岩',cat:'玉石',formula:'SiO₂（石英岩）',hardness:'6.5–7',density:'2.6',color:'纯白，玻璃光泽',origin:'中国北京郊区',price:'约 30–200 元/公斤',use:'石英岩玉；白色纯净',img:'quartz.webp'},
