@@ -316,7 +316,6 @@
       });
   }
   fillDevSelect($('qDev'));
-  fillDevSelect($('tDev'));
 
   /* ---- 留资弹层 ---- */
   var pendingUnlock = null; // 解锁后执行的回调
@@ -409,35 +408,5 @@
         return (i + 1) + '. ' + x.item + '｜金额：【自行填写】｜' + x.desc + '｜' + x.note;
       }).join('\n') + '\n\n提示：\n' + SV.quote.tips.map(function (t, i) { return (i + 1) + '. ' + t; }).join('\n');
     gatedResult($('qResult'), previewRows, fullHtml, fullText);
-  };
-
-  /* ---- 标书生成器 ---- */
-  if ($('tGen')) $('tGen').onclick = function () {
-    var p = {
-      project: ($('tProject').value || '').trim(),
-      buyer: ($('tBuyer').value || '').trim(),
-      dev: $('tDev').value,
-      scale: ($('tScale').value || '').trim()
-    };
-    var devName = (D.categories.filter(function (c) { return c.id === p.dev; })[0] || {}).name || '设备';
-    p.devName = devName;
-    var chapters = SV.tenderGen.chapters.map(function (ch) {
-      return { title: ch.title, text: ch.build(p) };
-    });
-    var fullText = '【投标草稿 · ' + (p.project || '项目') + '】\n' +
-      '说明：本草稿由本站按公开资料汇集整理，资质、业绩、报价金额等由投标人自行填写并对内容负责。\n\n' +
-      chapters.map(function (c) { return c.title + '\n' + c.text; }).join('\n\n') +
-      '\n\n常见废标/扣分点：\n' + SV.tenderGen.pitfalls.map(function (x, i) { return (i + 1) + '. ' + x; }).join('\n');
-
-    var previewHtml = chapters.slice(0, 2).map(function (c) {
-      return '<div style="margin-bottom:12px"><div style="color:var(--gold);font-weight:600">' + esc(c.title) + '</div>' +
-        '<div style="color:var(--dim);font-size:13px;white-space:pre-wrap">' + esc(c.text.slice(0, 160)) + '…</div></div>';
-    }).join('');
-    var fullHtml = chapters.map(function (c) {
-      return panel(c.title, '<div style="white-space:pre-wrap;font-size:13px;line-height:1.85">' + esc(c.text) + '</div>');
-    }).join('') +
-      panel('常见废标/扣分点', '<ol style="padding-left:20px;font-size:13px;line-height:2">' +
-        SV.tenderGen.pitfalls.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>');
-    gatedResult($('tResult'), previewHtml, fullHtml, fullText);
   };
 })();

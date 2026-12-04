@@ -102,7 +102,6 @@ footer{text-align:center;color:var(--dim);font-size:12px;margin-top:30px;padding
 .itemline{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
 .itemline .nm{color:var(--txt)}
 .itemline .mt{color:var(--dim);font-size:12px}
-.blank-tag{color:#e2a07a}
 </style>
 </head>
 <body>
@@ -112,13 +111,12 @@ footer{text-align:center;color:var(--dim);font-size:12px;margin-top:30px;padding
     <h1>环选</h1>
     <span class="tag">环保设备选型助手 · v3.0</span>
   </div>
-  <div class="sub">除尘 / 脱硫 / 脱硝 / 电捕 / 水处理 / 配件 — 参数库、选型计算、报价构成与标书生成</div>
+  <div class="sub">除尘 / 脱硫 / 脱硝 / 电捕 / 水处理 / 配件 — 参数库、选型计算与报价构成</div>
   <nav id="nav">
     <button data-t="home" class="on">首页</button>
     <button data-t="lib">参数库</button>
     <button data-t="calc">选型计算</button>
     <button data-t="quote">报价构成</button>
-    <button data-t="tender">标书生成</button>
     <button data-t="src">数据来源</button>
   </nav>
 </header>
@@ -196,27 +194,6 @@ footer{text-align:center;color:var(--dim);font-size:12px;margin-top:30px;padding
   <div id="qResult"></div>
 </section>
 
-<!-- 标书生成 -->
-<section id="tender">
-  <div class="hero">
-    <h2>标书草稿生成</h2>
-    <p>填入项目基本信息，自动生成标书草稿框架。资质、业绩、报价金额等需由投标人自行填写的部分，本站一律留空（标注<span class="blank-tag">【请自行填写】</span>），不代为填写、不提供资质文件、不承诺任何价格。完整可复制文本留电话后本地解锁。</p>
-  </div>
-  <div class="panel">
-    <h3>① 项目信息</h3>
-    <div class="row">
-      <div><label>项目名称</label><input id="tProject" placeholder="如 XX 公司粉尘治理项目"></div>
-      <div><label>招标单位</label><input id="tBuyer" placeholder="如 XX 有限公司"></div>
-    </div>
-    <div class="row">
-      <div><label>设备类别</label><select id="tDev"></select></div>
-      <div><label>处理规模</label><input id="tScale" placeholder="如 20000 m³/h"></div>
-    </div>
-    <button class="btn" id="tGen">生成标书草稿</button>
-  </div>
-  <div id="tResult"></div>
-</section>
-
 <!-- 数据来源 -->
 <section id="src">
   <h2>数据来源</h2>
@@ -228,7 +205,7 @@ footer{text-align:center;color:var(--dim);font-size:12px;margin-top:30px;padding
 <footer>
   环选 · 环保设备选型助手 v3.0 — 参数参考工具，工程选型请以厂家样本与计算书为准<br>
   数据整理自公开技术资料的客观参数 · 同名型号差异按来源分组保留<br>
-  本站不提供价格与资质文件，报价与标书由用户自行填写并对内容负责
+  本站不提供价格数字，报价由报价方自行填写并对内容负责
 </footer>
 </div>
 
