@@ -101,7 +101,7 @@ var STONES = [
 {name:'岫玉',alias:'岫岩玉',cat:'玉石',formula:'Mg₆Si₄O₁₀(OH)₈（蛇纹石）',hardness:'2.5–5',density:'2.5',color:'黄绿至深绿，油脂光泽',origin:'中国辽宁岫岩',price:'约 50–2000 元/公斤',use:'中国四大名玉之一；大型玉雕',img:'serpentine-subgroup.jpg'},
 {name:'独山玉',alias:'南阳玉',cat:'玉石',formula:'CaAl₂Si₂O₈（斜长石类）',hardness:'6–7',density:'2.9',color:'绿、白、紫、黄等多色，玻璃光泽',origin:'中国河南南阳独山',price:'约 100–3000 元/公斤',use:'中国四大名玉之一；多色玉雕',img:'feldspar.jpg'},
 {name:'蓝田玉',alias:'蓝田美玉',cat:'玉石',formula:'CaCO₃（方解石质）',hardness:'3–4',density:'2.7',color:'白、黄绿，油脂光泽',origin:'中国陕西蓝田',price:'约 50–800 元/公斤',use:'中国四大名玉之一；历史名玉',img:'calcite.webp'},
-{name:'金丝玉',alias:'新疆金丝玉/戈壁玉',cat:'玉石',formula:'SiO₂（隐晶质石英岩）',hardness:'6.5–7',density:'2.6',color:'黄、红、白，油脂光泽',origin:'中国新疆戈壁滩',price:'约 100–5000 元/公斤',use:'文玩热门；戈壁籽料；色彩金黄',img:'quartz.webp'},
+{name:'金丝玉',alias:'新疆金丝玉/戈壁玉/宝石光/黄宝石光/红宝石光/黄宝/红宝/蓝宝/辉煌料',cat:'玉石',formula:'SiO₂（隐晶质石英岩）',hardness:'6.5–7',density:'2.6',color:'黄、红、白，油脂光泽',origin:'中国新疆戈壁滩',price:'约 100–5000 元/公斤',use:'文玩热门；戈壁籽料；色彩金黄',img:'quartz.webp'},
 {name:'黄龙玉',alias:'黄蜡石',cat:'玉石',formula:'SiO₂（隐晶质石英）',hardness:'6.5–7',density:'2.6',color:'黄、红，油脂光泽',origin:'中国云南龙陵、福建',price:'约 100–5000 元/公斤',use:'观赏石、玉雕；黄色为主',img:'yellow-chalcedony.webp'},
 {name:'南红玛瑙',alias:'南红',cat:'玉石',formula:'SiO₂（隐晶质）',hardness:'6.5–7',density:'2.6',color:'锦红、柿子红，油脂光泽',origin:'中国云南保山、四川凉山',price:'约 200–10000 元/公斤',use:'文玩热门；红色玛瑙；收藏赏玩',img:'quartz.webp'},
 {name:'战国红玛瑙',alias:'战国红',cat:'玉石',formula:'SiO₂（隐晶质）',hardness:'6.5–7',density:'2.6',color:'红黄缠丝，玻璃光泽',origin:'中国辽宁朝阳、河北宣化',price:'约 100–3000 元/公斤',use:'文玩玛瑙；色彩艳丽',img:'quartz.webp'},

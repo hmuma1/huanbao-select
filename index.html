@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=5">
 <title>石谱 · 世界矿物石材图鉴</title>
-<meta name="description" content="322 种矿物、玉石、宝石与观赏石的分类图鉴：专业名称、俗称、化学分子式、莫氏硬度、密度、颜色光泽、产地、参考价格与特点用途，配真实标本照片。">
+<meta name="description" content="338 种矿物、玉石、宝石与观赏石的分类图鉴：专业名称、俗称、化学分子式、莫氏硬度、密度、颜色光泽、产地、参考价格与特点用途，配原创晶体示意图。">
 <style>
 :root{
   --bg:#0e1116;--panel:#161b23;--panel2:#1d232d;--line:#2a323e;
@@ -50,7 +50,8 @@ h1 em{font-style:normal;color:var(--gold)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;padding:14px 0 40px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;cursor:pointer;transition:transform .2s,border-color .2s}
 .card:hover{transform:translateY(-3px);border-color:var(--gold-dim)}
-.thumb{width:100%;height:158px;background:var(--panel2);object-fit:cover;display:block}
+.thumb{width:100%;height:158px;background:var(--panel2);display:block;overflow:hidden}
+.thumb svg{display:block;width:100%;height:100%}
 .card-body{padding:13px 14px 15px}
 .card-name{font-size:16px;font-weight:700;color:var(--txt)}
 .card-alias{font-size:12px;color:var(--gold-dim);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -62,7 +63,8 @@ h1 em{font-style:normal;color:var(--gold)}
 .mask{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:50;display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px)}
 .mask.show{display:flex}
 .modal{background:var(--panel);border:1px solid var(--line);border-radius:18px;max-width:760px;width:100%;max-height:90vh;overflow:auto}
-.modal-hero{width:100%;height:280px;object-fit:cover;background:var(--panel2);display:block}
+.modal-hero{width:100%;height:280px;background:var(--panel2);display:block;overflow:hidden}
+.modal-hero svg{display:block;width:100%;height:100%}
 .modal-inner{padding:24px 28px 30px}
 .modal-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
 .modal-title{font-size:24px;font-weight:700}
@@ -92,13 +94,13 @@ footer{text-align:center;color:var(--dim);font-size:12px;padding:30px 20px;borde
     <div class="logo">◈</div>
     <div>
       <h1>石谱 <em>·</em> 世界矿物石材图鉴</h1>
-      <div class="tagline">专业名 · 俗称 · 化学分子式 · 硬度密度 · 产地价格 —— 一石一档，真实标本照</div>
+      <div class="tagline">专业名 · 俗称 · 化学分子式 · 硬度密度 · 产地价格 —— 一石一档，原创晶体示意图</div>
     </div>
   </div>
   <div class="stat">
-    <div><b id="statTotal">322</b><br><span>收录石种</span></div>
+    <div><b id="statTotal">338</b><br><span>收录石种</span></div>
     <div><b>12</b><br><span>分类</span></div>
-    <div><b>100%</b><br><span>真实标本照</span></div>
+    <div><b>100%</b><br><span>原创示意图</span></div>
   </div>
 </header>
 
@@ -111,7 +113,7 @@ footer{text-align:center;color:var(--dim);font-size:12px;padding:30px 20px;borde
 </div>
 
 <div class="info">
-  <span id="count">显示全部 322 种</span>
+  <span id="count">显示全部 338 种</span>
   <button class="sort" id="sortBtn">按分类排序 ⇅</button>
 </div>
 
@@ -125,13 +127,14 @@ footer{text-align:center;color:var(--dim);font-size:12px;padding:30px 20px;borde
 <footer>
   石谱 · 世界矿物石材图鉴 ｜ 免费科普，非商业用途<br>
   参考价格随品质与市场波动，仅供科普参考，不构成交易或投资建议<br>
-  矿物标本图片来源于公开矿物学资料站 geologyscience.com，版权归原作者所有；本站仅作知识科普展示，未作任何商业使用。如涉及版权问题，请联系移除。
+  本站所有晶体示意图均由程序原创绘制，不含任何第三方图片素材；文字资料为公开矿物学常识整理。
 </footer>
 
 <script src="data.js"></script>
 <script src="data2.js"></script>
 <script src="data3.js"></script>
 <script src="data4.js"></script>
+<script src="crystal.js"></script>
 <script>
 (function(){
   var $=function(id){return document.getElementById(id)};
@@ -179,7 +182,7 @@ footer{text-align:center;color:var(--dim);font-size:12px;padding:30px 20px;borde
     if(!r.length){$('grid').innerHTML='<div class="empty">没有找到匹配的石种，换个关键词试试</div>';return;}
     $('grid').innerHTML=r.map(function(s,i){
       return '<div class="card" data-i="'+STONES.indexOf(s)+'">'+
-        '<img class="thumb" src="imgs/'+s.img+'" alt="'+s.name+'" loading="lazy" onerror="this.style.display=\'none\'">'+
+        '<div class="thumb">'+crystalSVG(s)+'</div>'+
         '<div class="card-body">'+
           '<div class="card-name">'+s.name+'</div>'+
           '<div class="card-alias">'+s.alias+'</div>'+
@@ -195,7 +198,7 @@ footer{text-align:center;color:var(--dim);font-size:12px;padding:30px 20px;borde
       ['莫氏硬度',s.hardness],['密度',s.density+' g/cm³'],['颜色光泽',s.color],
       ['主要产地',s.origin],['参考价格',s.price,'price'],['特点用途',s.use]];
     $('modal').innerHTML=
-      '<img class="modal-hero" src="imgs/'+s.img+'" alt="'+s.name+'" onerror="this.style.display=\'none\'">'+
+      '<div class="modal-hero">'+crystalSVG(s,true)+'</div>'+
       '<div class="modal-inner">'+
         '<div class="modal-head"><div><div class="modal-title">'+s.name+'</div><div class="modal-alias">'+s.alias+'</div></div><button class="close" id="closeBtn">×</button></div>'+
         '<span class="badge">'+s.cat+'</span>'+
