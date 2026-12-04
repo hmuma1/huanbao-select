@@ -102,6 +102,15 @@ footer{text-align:center;color:var(--dim);font-size:12px;margin-top:30px;padding
 .itemline{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
 .itemline .nm{color:var(--txt)}
 .itemline .mt{color:var(--dim);font-size:12px}
+/* 配套配件清单 */
+.kit{margin-top:10px;border-top:1px dashed var(--line);padding-top:10px}
+.kit .kh{font-size:12px;color:var(--green);font-weight:600;margin-bottom:6px}
+.kit .krow{display:flex;gap:8px;padding:5px 0;font-size:12px;align-items:flex-start;border-bottom:1px solid rgba(122,196,158,.08)}
+.kit .krow:last-child{border-bottom:none}
+.kit .kk{flex:none;width:66px;color:var(--gold)}
+.kit .kv2{flex:1;color:var(--txt);line-height:1.55}
+.kit .kv2 .sm2{color:var(--dim);font-size:11px;display:block;margin-top:1px}
+.kit .kwarn{color:#e2a07a}
 </style>
 </head>
 <body>
@@ -228,6 +237,7 @@ footer{text-align:center;color:var(--dim);font-size:12px;margin-top:30px;padding
 <script src="data.js"></script>
 <script src="calc.js"></script>
 <script src="service.js"></script>
+<script src="match.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

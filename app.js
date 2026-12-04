@@ -256,7 +256,7 @@
     var candidates = [];
     D.bag.series.slice(0, 3).forEach(function (s) {
       var picks = C.pickBaghouse(s, Q);
-      picks.forEach(function (p) { p.series = s.name; });
+      picks.forEach(function (p) { p.series = s.name; p.columns = s.columns; });
       candidates = candidates.concat(picks);
     });
 
@@ -270,22 +270,79 @@
       '<div class="kv">计算依据：面积 A=Q/(60×v)×余量；风量含漏风系数；全压含余量；功率 P=Q×ΔP/(3600×1000×η₁×η₂)</div>' +
       '</div>';
 
-    h += '<div class="panel"><h3>可选除尘器型号（按处理风量匹配）</h3>';
+    h += '<div class="panel"><h3>可选除尘器型号（点型号展开整机配件）</h3>' +
+      '<div class="lead" style="margin-bottom:12px">点击任一型号，查看这台设备里配套的全套配件型号与尺寸对应关系。</div>';
     if (!candidates.length) {
       h += '<div class="note">当前参数库无覆盖 ' + Q + ' m³/h 的型号。可能需要组合多台或选更大型号，请核对工况。</div>';
     } else {
-      candidates.forEach(function (c) {
-        h += '<div class="item' + (c.match === '直接覆盖' ? ' hit' : '') + '">' +
+      candidates.forEach(function (c, idx2) {
+        h += '<div class="item' + (c.match === '直接覆盖' ? ' hit' : '') + ' model-card" data-ci="' + idx2 + '" style="cursor:pointer">' +
           '<span class="m">' + esc(c.model) + '</span>' +
           '<span class="badge">' + esc(c.match) + '</span>' +
+          '<span class="badge" style="background:rgba(127,182,214,.18);color:var(--blue)">点开看配件 ▾</span>' +
           '<div class="kv">处理风量 <b>' + esc(c.range) + '</b> m³/h · 过滤面积 <b>' + esc(c.area) + '</b> m²</div>' +
           '<div class="src">' + esc(c.series) + '</div>' +
+          '<div class="kit-slot" id="kit' + idx2 + '"></div>' +
           '</div>';
       });
     }
     h += '</div>';
     h += '<div class="disc">' + esc(D.meta.disclaimer) + '</div>';
     $('result').innerHTML = h;
+
+    // 点型号 → 展开该型号整机配套配件
+    var MM = window.EPMATCH;
+    function kitHtml(c, fq, fp, q) {
+      if (!MM) return '<div class="note">配件匹配模块未加载</div>';
+      var k = MM.buildKit(D, c, fq, fp, q);
+      function row(label, main, sub, warn) {
+        return '<div class="krow"><span class="kk">' + label + '</span><span class="kv2' + (warn ? ' kwarn' : '') + '">' +
+          main + (sub ? '<span class="sm2">' + sub + '</span>' : '') + '</span></div>';
+      }
+      var s = '<div class="kit"><div class="kh">▧ ' + esc(c.model) + ' 整机配套清单 · 型号 / 数量 / 材质一一对应</div>';
+      // 滤袋：型号 + 数量 + 材质
+      var b0 = k.bags.specs[0] || {};
+      s += row('滤袋', esc(k.bags.qty || '—') + ' 条 · ' + esc(b0.spec || '按工况选'),
+        '材质：' + esc(b0.material || '按温度选') + ' · 耐温 ' + esc(b0.temp || '—') +
+        '（' + k.bags.qtySource + '；' + k.bags.note + '）');
+      // 骨架：型号 + 数量 + 材质 + 尺寸依据
+      if (k.cages.length) {
+        var cageHtml = k.cages.map(function (cg) {
+          return esc(cg.qty) + ' · ' + esc(cg.spec) +
+            '<span class="sm2">材质：' + esc(cg.material || '按样本') + ' · 配 ' + esc(cg.forBag) +
+            ' · ' + esc(cg.matchType) + (cg.fits && cg.fits !== 'true' ? ' · ' + esc(cg.fits) : '') + '</span>';
+        }).join('');
+        s += row('骨架袋笼', cageHtml, '每条滤袋配一根骨架，直径略小、长度略短才能装入');
+      } else {
+        s += row('骨架袋笼', '需按滤袋尺寸配非标骨架', '数量同滤袋数；配件库无对应规格，按花板与袋笼厂家核对', true);
+      }
+      // 风机：型号 + 数量 + 功率
+      s += row('引风机', (k.fan ? esc(k.fan.qty) + ' · ' + esc(k.fan.model) + ' · ' + esc(k.fan.power) + 'kW' : '按风量全压另选'),
+        k.fan ? ('流量 ' + esc(k.fan.flow) + ' · 全压 ' + esc(k.fan.pressure) + 'Pa · ' + esc(k.fan.note)) : '',
+        k.fan && k.fan.note.indexOf('⚠') >= 0);
+      // 脉冲阀：型号 + 数量
+      s += row('脉冲阀', esc(k.valves.qty || '—') + ' 只 · ' + esc(k.valves.models.map(function (m) { return m.model; }).join(' / ')),
+        k.valves.note + '；材质按厂家样本（膜片寿命 300 万次）');
+      // 控制仪：型号 + 数量
+      s += row('控制仪', k.controller ? esc(k.controller.qty) + ' · ' + esc(k.controller.model) : '按脉冲阀路数选',
+        k.controller ? (esc(k.controller.type) + ' · ' + esc(k.controller.lines) + ' · ' + esc(k.controller.note)) : '');
+      // 卸料器：型号 + 数量
+      s += row('卸料器', k.discharger ? esc(k.discharger.qty) + ' · ' + esc(k.discharger.model) : '按灰量选',
+        k.discharger ? (esc(k.discharger.cap) + ' · ' + esc(k.discharger.note)) : '');
+      s += '<div class="src" style="margin-top:8px">数量依据：滤袋/骨架数=型号表袋数，脉冲阀数=型号表阀数，风机/控制仪/卸料器各 1 台。骨架与滤袋按配件库标注的配套关系或尺寸差（直径小 0–15mm、长度短 0–90mm）匹配。材质取配件库标注，非标与特殊工况以厂家样本与装配图为准。</div>';
+      s += '</div>';
+      return s;
+    }
+    var cards = $('result').querySelectorAll('.model-card');
+    Array.prototype.forEach.call(cards, function (card) {
+      card.onclick = function () {
+        var idx = parseInt(card.dataset.ci, 10);
+        var slot = document.getElementById('kit' + idx);
+        if (!slot) return;
+        if (slot.innerHTML) { slot.innerHTML = ''; return; } // 再点收起
+        slot.innerHTML = kitHtml(candidates[idx], fanQ, fanP, Q);
+      };
+    });
     $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
