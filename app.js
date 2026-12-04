@@ -253,12 +253,9 @@
     var fanKw = C.fanPower(fanQ, fanP, eff1, eff2);
     var fanType = C.pickFanType(temp, exp);
 
-    var candidates = [];
-    D.bag.series.slice(0, 3).forEach(function (s) {
-      var picks = C.pickBaghouse(s, Q);
-      picks.forEach(function (p) { p.series = s.name; p.columns = s.columns; });
-      candidates = candidates.concat(picks);
-    });
+    // 按国标精准选型：先算所需过滤面积，再在全系列按面积匹配，只留最贴近的 1-2 个
+    var rec = C.recommend(D, Q, { v: v, margin: k });
+    var candidates = rec.list;
 
     var h = '<div class="panel"><h3>计算结果</h3><div class="metric">' +
       '<div class="m"><div class="v">' + area.toFixed(1) + '</div><div class="k">所需过滤面积 m²（含余量）</div></div>' +
@@ -270,17 +267,20 @@
       '<div class="kv">计算依据：面积 A=Q/(60×v)×余量；风量含漏风系数；全压含余量；功率 P=Q×ΔP/(3600×1000×η₁×η₂)</div>' +
       '</div>';
 
-    h += '<div class="panel"><h3>可选除尘器型号（点型号展开整机配件）</h3>' +
-      '<div class="lead" style="margin-bottom:12px">点击任一型号，查看这台设备里配套的全套配件型号与尺寸对应关系。</div>';
+    h += '<div class="panel"><h3>推荐除尘器型号（按所需过滤面积精准匹配）</h3>' +
+      '<div class="lead" style="margin-bottom:12px">先按 A=Q/(60×v)×余量 算出所需过滤面积 <b>' + (rec.need ? rec.need.toFixed(1) : '-') + ' m²</b>，再全系列按面积挑选最贴近的型号（最多 2 个）。点击型号展开这台设备的全套配件。</div>';
     if (!candidates.length) {
       h += '<div class="note">当前参数库无覆盖 ' + Q + ' m³/h 的型号。可能需要组合多台或选更大型号，请核对工况。</div>';
     } else {
       candidates.forEach(function (c, idx2) {
-        h += '<div class="item' + (c.match === '直接覆盖' ? ' hit' : '') + ' model-card" data-ci="' + idx2 + '" style="cursor:pointer">' +
+        var warn = c.match === '能力不足';
+        var badgeTxt = warn ? '能力不足' : (c.surplus < 0 ? '接近需求' : '面积匹配');
+        h += '<div class="item' + (!warn ? ' hit' : '') + ' model-card" data-ci="' + idx2 + '" style="cursor:pointer">' +
           '<span class="m">' + esc(c.model) + '</span>' +
-          '<span class="badge">' + esc(c.match) + '</span>' +
+          '<span class="badge"' + (warn ? ' style="background:rgba(226,160,122,.18);color:#e2a07a"' : '') + '>' + esc(badgeTxt) + '</span>' +
           '<span class="badge" style="background:rgba(127,182,214,.18);color:var(--blue)">点开看配件 ▾</span>' +
-          '<div class="kv">处理风量 <b>' + esc(c.range) + '</b> m³/h · 过滤面积 <b>' + esc(c.area) + '</b> m²</div>' +
+          '<div class="kv">过滤面积 <b>' + esc(c.area) + '</b> m² · 实际过滤风速 <b>' + c.vActual.toFixed(2) + '</b> m/min' +
+          '（' + (c.surplus >= 0 ? '面积余量 ' + c.surplus.toFixed(0) + '%' : '面积略小，需核对') + '）</div>' +
           '<div class="src">' + esc(c.series) + '</div>' +
           '<div class="kit-slot" id="kit' + idx2 + '"></div>' +
           '</div>';
@@ -322,14 +322,14 @@
         k.fan && k.fan.note.indexOf('⚠') >= 0);
       // 脉冲阀：型号 + 数量
       s += row('脉冲阀', esc(k.valves.qty || '—') + ' 只 · ' + esc(k.valves.models.map(function (m) { return m.model; }).join(' / ')),
-        k.valves.note + '；材质按厂家样本（膜片寿命 300 万次）');
+        esc(k.valves.qtySource) + '；' + k.valves.note + '；材质按厂家样本（膜片寿命 300 万次）');
       // 控制仪：型号 + 数量
       s += row('控制仪', k.controller ? esc(k.controller.qty) + ' · ' + esc(k.controller.model) : '按脉冲阀路数选',
         k.controller ? (esc(k.controller.type) + ' · ' + esc(k.controller.lines) + ' · ' + esc(k.controller.note)) : '');
       // 卸料器：型号 + 数量
       s += row('卸料器', k.discharger ? esc(k.discharger.qty) + ' · ' + esc(k.discharger.model) : '按灰量选',
         k.discharger ? (esc(k.discharger.cap) + ' · ' + esc(k.discharger.note)) : '');
-      s += '<div class="src" style="margin-top:8px">数量依据：滤袋/骨架数=型号表袋数，脉冲阀数=型号表阀数，风机/控制仪/卸料器各 1 台。骨架与滤袋按配件库标注的配套关系或尺寸差（直径小 0–15mm、长度短 0–90mm）匹配。材质取配件库标注，非标与特殊工况以厂家样本与装配图为准。</div>';
+      s += '<div class="src" style="margin-top:8px">数量对应（GB/T 35184-2017）：滤袋数=骨架数（一一对应）；脉冲阀数=滤袋排数（每排一阀，每阀带 8~16 条）；控制仪路数=脉冲阀数；卸料器=灰斗数（单灰斗 1 台）；风机 1 台。骨架按配件库标注的配套关系或尺寸差（直径小 0–15mm、长度短 0–50mm）匹配。材质取配件库标注，非标与特殊工况以厂家样本与装配图为准。</div>';
       s += '</div>';
       return s;
     }

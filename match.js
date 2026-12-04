@@ -40,15 +40,24 @@
    */
   M.matchBags = function (D, cand) {
     var full = cand.full || [], cols = cand.columns || [];
-    var qty = '';
+    var qty = '', qtySource = '';
+    // ① 型号表明确列出滤袋数（DMC 组为「滤袋条」，博辉组为「滤袋数」，箱喷组为「布袋数量条」）
     var qtyNames = ['滤袋数', '滤袋条', '布袋数量条'];
     for (var i = 0; i < qtyNames.length; i++) {
       var idx = cols.indexOf(qtyNames[i]);
-      if (idx >= 0 && full[idx] != null) { qty = String(full[idx]); break; }
+      if (idx >= 0 && full[idx] != null && String(full[idx]).trim() !== '') {
+        qty = String(full[idx]).trim(); qtySource = '型号表滤袋数列'; break;
+      }
     }
+    // ② 型号名规律：DMC-80 / MC-112 / MC24-Ⅱ 的后缀就是滤袋条数（行业惯例）
     if (!qty) {
-      var m = String(cand.model).match(/-(\d+)/);
-      qty = m ? m[1] : '';
+      var m = String(cand.model || '').match(/(?:DMC|MC)[-\s]?(\d+)/i);
+      if (m && parseInt(m[1], 10) >= 8) { qty = m[1]; qtySource = '型号名后缀（即袋数）'; }
+    }
+    // ③ 国标推算：n = S/(πdL)，按 Φ130×2000（单袋约 0.817 m²）估算
+    if (!qty && cand.area) {
+      var areaVal = num(cand.area);
+      if (areaVal > 0) { qty = String(Math.round(areaVal / 0.817)); qtySource = '按面积÷单袋面积推算（Φ130×2000）'; }
     }
     var g = groupByName(D, '滤袋');
     var primary = [], fallback = [];
@@ -62,7 +71,7 @@
     var chosen = primary.length ? primary : (fallback.length ? fallback : (g ? g.rows.slice(0, 2) : []));
     return {
       qty: qty,
-      qtySource: qty && String(cand.model).match(/-(\d+)/) && qty.indexOf('推断') < 0 ? '数量取自型号表' : '数量按型号名参考',
+      qtySource: qtySource || '数量待核对',
       specs: chosen.map(function (r) {
         return { spec: r[0], material: r[1], temp: r[2], note: r[3] };
       }),
@@ -159,19 +168,32 @@
     };
   };
 
-  /* ---- ④ 脉冲阀：数量来自主机型号表 ---- */
-  M.matchValves = function (D, cand) {
+  /* ---- ④ 脉冲阀：每排滤袋配一个阀（GB/T 35184-2017 §5.5）
+   * 型号表有「脉冲阀数」直接用；没有则按每阀带 8 条推算（与 DMC 表 80袋/10阀 一致）。
+   */
+  M.matchValves = function (D, cand, bagQty) {
     var full = cand.full || [], cols = cand.columns || [];
     var idx = cols.indexOf('脉冲阀数');
-    var qty = idx >= 0 && full[idx] != null ? String(full[idx]) : '';
+    var qty = idx >= 0 && full[idx] != null && String(full[idx]).trim() !== '' ? String(full[idx]).trim() : '';
+    var qtySource = qty ? '型号表脉冲阀数' : '';
+    if (!qty) {
+      var bq = parseInt(bagQty, 10);
+      if (isFinite(bq) && bq > 0) {
+        qty = String(Math.ceil(bq / 8));
+        qtySource = '按每阀带 8 条滤袋推算（每排一阀）';
+      }
+    }
     var g = groupByName(D, '脉冲阀');
     var models = [];
     if (g) g.rows.forEach(function (r) {
       if (r[0] === 'DMF-Z-25' || r[0] === 'DMF-Z-40') {
-        models.push({ model: r[0], size: r[1], area: r[5], note: r[0] === 'DMF-Z-25' ? '最常用' : '大气量' });
+        models.push({ model: r[0], size: r[1], area: r[5], note: r[0] === 'DMF-Z-25' ? '每阀约带 8~12 条，最常用' : '每阀喷吹面积更大，大气量用' });
       }
     });
-    return { qty: qty, models: models, note: qty ? '数量取自型号表；口径按耗气量核对' : '需按喷吹点数确定' };
+    return {
+      qty: qty, qtySource: qtySource || '需按排数核对', models: models,
+      note: qtySource ? '每排滤袋配一个脉冲阀；口径按喷吹面积/耗气量核对' : '需按滤袋排数确定'
+    };
   };
 
   /* ---- ⑤ 控制仪：按脉冲阀路数 ---- */
@@ -212,16 +234,18 @@
     var cages = M.matchCages(D, bags.specs);
     // 骨架数量 = 滤袋数量（一一对应，每条袋子一根骨架）
     cages.forEach(function (c) { c.qty = isFinite(bagQty) ? String(bagQty) + ' 根（与滤袋一一对应）' : '与滤袋数相同'; });
-    var valves = M.matchValves(D, cand);
+    var valves = M.matchValves(D, cand, bags.qty);
     var fan = M.matchFan(D, fanQ, fanP);
     var controller = M.matchController(D, valves.qty);
     var discharger = M.matchDischarger(D, Q);
+    // 数量对应关系：骨架=滤袋（一一对应）；脉冲阀=排数；控制仪=脉冲阀路数；风机=1台；卸料器=灰斗数
     if (fan) fan.qty = '1 台';
-    if (controller) controller.qty = '1 台';
-    if (discharger) discharger.qty = '1 台（按灰斗数）';
+    if (controller) controller.qty = '1 台（' + (valves.qty || '?') + ' 路，对应脉冲阀数）';
+    if (discharger) discharger.qty = '1 台（单灰斗；多灰斗按灰斗数增加）';
     return {
       bags: bags, cages: cages, fan: fan, valves: valves,
-      controller: controller, discharger: discharger
+      controller: controller, discharger: discharger,
+      relations: '滤袋数=骨架数（一一对应）；脉冲阀数=滤袋排数（每排一阀）；控制仪路数=脉冲阀数；卸料器=灰斗数'
     };
   };
 

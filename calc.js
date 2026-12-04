@@ -96,6 +96,46 @@
     return out;
   };
 
+  /* 按 GB/T 35184-2017 精准选型
+   * 所需过滤面积 S = Q/(60×v)×裕度；在全部型号表里取面积 ≥ S 且最接近的，最多 2 个。
+   * 不再用各厂家口径不一的风量区间混排（DMC 按 v≈1.2、MC-Ⅱ 按 v≈2-4，不可比）。
+   */
+  C.recommend = function (D, Q, opts) {
+    Q = C.num(Q); opts = opts || {};
+    var v = C.num(opts.v, 1.2);       // 目标过滤风速 m/min
+    var k = C.num(opts.margin, 1.10); // 过滤面积裕度
+    if (Q <= 0 || v <= 0) return { need: null, v: v, margin: k, list: [] };
+    var need = Q / (60 * v) * k;
+    var list = [];
+    (D.bag ? D.bag.series : []).forEach(function (s) {
+      if (!s || !s.rows) return;
+      var ai = findCol(s.columns, ['过滤面积m²', '过滤面积']);
+      if (ai < 0) return;
+      s.rows.forEach(function (r) {
+        var a = C.num(r[ai]);
+        if (a <= 0) return;
+        list.push({
+          model: String(r[0]), area: a, series: s.name, columns: s.columns, full: r,
+          vActual: Q / (60 * a),
+          need: need
+        });
+      });
+    });
+    var fit = list.filter(function (x) { return x.area >= need * 0.99; });
+    fit.sort(function (a, b) { return a.area - b.area; });
+    var picked, status;
+    if (fit.length) { picked = fit.slice(0, 2); status = '面积匹配'; }
+    else {
+      var sorted = list.slice().sort(function (a, b) { return b.area - a.area; });
+      picked = sorted.slice(0, 1); status = '能力不足';
+    }
+    picked.forEach(function (p) {
+      p.match = status;
+      p.surplus = (p.area - need) / need * 100;
+    });
+    return { need: need, v: v, margin: k, list: picked };
+  };
+
   // 风机风量 = 工况风量 × 漏风系数
   C.fanFlow = function (Q, leak) {
     Q = C.num(Q); leak = C.num(leak, 1.15);
