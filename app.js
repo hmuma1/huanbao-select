@@ -1,0 +1,302 @@
+/* 环选 · 页面交互 v2.0 */
+(function () {
+  'use strict';
+  var D = window.EPDATA, C = window.EPCALC;
+  var $ = function (id) { return document.getElementById(id); };
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+
+  /* ---- 导航 ---- */
+  function switchTab(t) {
+    var tabs = document.querySelectorAll('#nav button');
+    for (var i = 0; i < tabs.length; i++) tabs[i].classList.toggle('on', tabs[i].dataset.t === t);
+    var secs = document.querySelectorAll('section');
+    for (var j = 0; j < secs.length; j++) secs[j].classList.toggle('on', secs[j].id === t);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+  $('nav').addEventListener('click', function (e) {
+    if (e.target.tagName === 'BUTTON') switchTab(e.target.dataset.t);
+  });
+
+  /* ---- 首页分类卡 ---- */
+  (function renderCards() {
+    var html = '';
+    D.categories.forEach(function (c) {
+      html += '<div class="card" data-id="' + c.id + '">' +
+        '<div class="ic">' + (c.ic || '▣') + '</div>' +
+        '<h3>' + esc(c.name) + '</h3>' +
+        '<div class="s">' + esc(c.sub) + '</div>' +
+        '<div class="d">' + esc(c.desc) + '</div>' +
+        '</div>';
+    });
+    $('cards').innerHTML = html;
+    $('cards').addEventListener('click', function (e) {
+      var card = e.target.closest('.card');
+      if (card) { showLib(card.dataset.id); switchTab('lib'); }
+    });
+  })();
+
+  /* ---- 参数库 ---- */
+  function tableHtml(cols, rows) {
+    var h = '<div class="tw"><table><thead><tr>';
+    cols.forEach(function (c) { h += '<th>' + esc(c) + '</th>'; });
+    h += '</tr></thead><tbody>';
+    rows.forEach(function (r) {
+      h += '<tr>';
+      r.forEach(function (c) { h += '<td>' + esc(c) + '</td>'; });
+      h += '</tr>';
+    });
+    return h + '</tbody></table></div>';
+  }
+  function panel(title, inner) {
+    return '<div class="panel"><h3>' + esc(title) + '</h3>' + inner + '</div>';
+  }
+
+  function showLib(id) {
+    var tabs = $('libTabs'), body = $('libBody');
+    tabs.innerHTML = ''; body.innerHTML = '';
+
+    if (id === 'tender') { renderTender(tabs, body); return; }
+    if (id === 'parts') { renderParts(tabs, body); return; }
+
+    var cat = D.categories.filter(function (c) { return c.id === id; })[0] || D.categories[0];
+    var data = D[id];
+    if (!data) { body.innerHTML = '<div class="panel">暂无数据</div>'; return; }
+
+    // 有 series 表 -> 用 tab 切换
+    if (data.series && data.series.length) {
+      data.series.forEach(function (s, idx) {
+        var b = document.createElement('button');
+        b.textContent = s.name.length > 22 ? s.name.slice(0, 22) + '…' : s.name;
+        if (idx === 0) b.classList.add('on');
+        b.title = s.name;
+        b.onclick = function () {
+          var bs = tabs.querySelectorAll('button');
+          for (var i = 0; i < bs.length; i++) bs[i].classList.remove('on');
+          b.classList.add('on');
+          renderSeries(body, s);
+        };
+        tabs.appendChild(b);
+      });
+      renderSeries(body, data.series[0]);
+    }
+
+    // 过滤风速（布袋/滤筒）
+    var vel = id === 'bag' ? data.velocity : (id === 'cartridge' ? data.velocity : null);
+    if (vel) {
+      body.appendChild(document.createElement('div'));
+      var vp = document.createElement('div');
+      vp.className = 'panel';
+      vp.innerHTML = '<h3>过滤风速推荐（m/min）</h3>' + tableHtml(
+        ['工况/粉尘', '风速区间', '说明'],
+        vel.map(function (f) { return [f.dust, f.v[0] + '-' + f.v[1], f.note]; }));
+      body.appendChild(vp);
+    }
+    // 滤料
+    if (id === 'bag' && data.media) {
+      var mp = document.createElement('div');
+      mp.className = 'panel';
+      mp.innerHTML = '<h3>滤料选择</h3>' + tableHtml(
+        ['滤料', '耐温', '适用工况', '特点'],
+        data.media.map(function (m) { return [m.name, m.temp, m.suit, m.note]; }));
+      body.appendChild(mp);
+    }
+    // 关键参数 params
+    if (data.params) {
+      var pp = document.createElement('div');
+      pp.className = 'panel';
+      pp.innerHTML = '<h3>关键设计参数</h3>' + tableHtml(
+        ['参数', '取值'], data.params.map(function (x) { return [x.name, x.value]; }));
+      body.appendChild(pp);
+    }
+    // 类型 types (老结构兼容)
+    if (data.types) {
+      var tpp = document.createElement('div');
+      tpp.className = 'panel';
+      tpp.innerHTML = '<h3>类型选择</h3>' + tableHtml(
+        ['类型', '适用', '说明'], data.types.map(function (x) { return [x.name, x.suit, x.note]; }));
+      body.appendChild(tpp);
+    }
+    if (data.note) {
+      var np = document.createElement('div');
+      np.className = 'note';
+      np.textContent = data.note;
+      body.appendChild(np);
+    }
+  }
+
+  function renderSeries(body, s) {
+    var olds = body.querySelectorAll('.series-panel');
+    for (var i = 0; i < olds.length; i++) olds[i].remove();
+    var p = document.createElement('div');
+    p.className = 'panel series-panel';
+    p.innerHTML = '<h3>' + esc(s.name) + '</h3>' + tableHtml(s.columns, s.rows) +
+      (s.note ? '<div class="src">说明：' + esc(s.note) + '</div>' : '');
+    body.insertBefore(p, body.firstChild);
+  }
+
+  /* ---- 配件库 ---- */
+  function renderParts(tabs, body) {
+    D.parts.groups.forEach(function (g, idx) {
+      var b = document.createElement('button');
+      b.textContent = g.name.length > 16 ? g.name.slice(0, 16) + '…' : g.name;
+      b.title = g.name;
+      if (idx === 0) b.classList.add('on');
+      b.onclick = function () {
+        var bs = tabs.querySelectorAll('button');
+        for (var i = 0; i < bs.length; i++) bs[i].classList.remove('on');
+        b.classList.add('on');
+        body.innerHTML = panel(g.name, tableHtml(g.columns, g.rows) +
+          '<div class="src">说明：' + esc(g.note) + '</div>');
+      };
+      tabs.appendChild(b);
+    });
+    var g0 = D.parts.groups[0];
+    body.innerHTML = panel(g0.name, tableHtml(g0.columns, g0.rows) +
+      '<div class="src">说明：' + esc(g0.note) + '</div>');
+    var np = document.createElement('div');
+    np.className = 'note'; np.textContent = D.parts.note;
+    body.appendChild(np);
+  }
+
+  /* ---- 标书指南 ---- */
+  function renderTender(tabs, body) {
+    var T = D.tender;
+    var tabsData = [
+      { k: 'struct', n: '标书构成' },
+      { k: 'steps', n: '制作流程' },
+      { k: 'avoid', n: '避坑清单' },
+      { k: 'notes', n: '核心要点' }
+    ];
+    function show(k) {
+      var bs = tabs.querySelectorAll('button');
+      for (var i = 0; i < bs.length; i++) bs[i].classList.toggle('on', bs[i].dataset.k === k);
+      var h = '';
+      if (k === 'struct') {
+        T.structure.forEach(function (s) {
+          h += panel(s.name, '<div class="lead" style="margin-bottom:10px">' + esc(s.desc) + '</div>' +
+            '<div class="note" style="margin-top:0">要点：' + esc(s.tip) + '</div>');
+        });
+      } else if (k === 'steps') {
+        h += '<div class="panel">';
+        T.steps.forEach(function (s) {
+          h += '<div style="display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)">' +
+            '<div style="flex:none;width:28px;height:28px;border-radius:50%;background:var(--green);color:var(--bg);' +
+            'display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px">' + s.n + '</div>' +
+            '<div><div style="color:var(--gold);font-weight:600;margin-bottom:4px">' + esc(s.t) + '</div>' +
+            '<div style="color:var(--dim);font-size:13px;line-height:1.7">' + esc(s.d) + '</div></div></div>';
+        });
+        h += '</div>';
+      } else if (k === 'avoid') {
+        h += panel('常见废标/扣分点', '<ol style="padding-left:20px;color:var(--txt);font-size:14px;line-height:2">' +
+          T.avoid.map(function (a) { return '<li>' + esc(a) + '</li>'; }).join('') + '</ol>');
+      } else {
+        h += panel('核心要点', '<ul style="padding-left:20px;color:var(--txt);font-size:14px;line-height:2">' +
+          T.notes.map(function (a) { return '<li>' + esc(a) + '</li>'; }).join('') + '</ul>');
+      }
+      body.innerHTML = h;
+    }
+    tabsData.forEach(function (t, idx) {
+      var b = document.createElement('button');
+      b.textContent = t.n; b.dataset.k = t.k;
+      if (idx === 0) b.classList.add('on');
+      b.onclick = function () { show(t.k); };
+      tabs.appendChild(b);
+    });
+    show('struct');
+  }
+
+  // 初始化参数库首页
+  showLib('bag');
+
+  /* ---- 选型计算 ---- */
+  (function initForm() {
+    var sel = $('iDust');
+    if (!sel) return;
+    D.bag.velocity.forEach(function (f) {
+      var o = document.createElement('option');
+      o.value = f.v[0] + '-' + f.v[1];
+      o.textContent = f.dust + '（' + f.v[0] + '-' + f.v[1] + '）';
+      sel.appendChild(o);
+    });
+    sel.onchange = function () {
+      var v = this.value.split('-');
+      $('iV').value = ((parseFloat(v[0]) + parseFloat(v[1])) / 2).toFixed(2);
+    };
+    var first = D.bag.velocity[0];
+    $('iV').value = ((first.v[0] + first.v[1]) / 2).toFixed(2);
+  })();
+
+  if ($('calcBtn')) $('calcBtn').onclick = function () {
+    var Q = C.num($('iQ').value);
+    var v = C.num($('iV').value);
+    var k = C.num($('iK').value, 1.15);
+    var temp = C.num($('iTemp').value);
+    var exp = $('iExp').value === '1';
+    if (Q <= 0 || v <= 0) { $('result').innerHTML = '<div class="note">请填写有效的风量与过滤风速。</div>'; return; }
+
+    var area = C.filterArea(Q, v, k);
+    var bagRes = C.num($('iBag').value);
+    var ductRes = C.num($('iDuct').value);
+    var outRes = C.num($('iOut').value);
+    var margin = C.num($('iMargin').value, 1.15);
+    var leak = C.num($('iLeak').value, 1.15);
+    var eff1 = C.num($('iEff').value, 0.78);
+    var eff2 = C.num($('iEff2').value, 1.0);
+
+    var fanQ = C.fanFlow(Q, leak);
+    var fanP = C.fanPressure(bagRes, ductRes, outRes, margin);
+    var fanKw = C.fanPower(fanQ, fanP, eff1, eff2);
+    var fanType = C.pickFanType(temp, exp);
+
+    var candidates = [];
+    D.bag.series.slice(0, 3).forEach(function (s) {
+      var picks = C.pickBaghouse(s, Q);
+      picks.forEach(function (p) { p.series = s.name; });
+      candidates = candidates.concat(picks);
+    });
+
+    var h = '<div class="panel"><h3>计算结果</h3><div class="metric">' +
+      '<div class="m"><div class="v">' + area.toFixed(1) + '</div><div class="k">所需过滤面积 m²（含余量）</div></div>' +
+      '<div class="m"><div class="v">' + fanQ.toFixed(0) + '</div><div class="k">风机风量 m³/h</div></div>' +
+      '<div class="m"><div class="v">' + fanP.toFixed(0) + '</div><div class="k">风机全压 Pa</div></div>' +
+      '<div class="m"><div class="v">' + (fanKw ? fanKw.toFixed(2) : '-') + '</div><div class="k">轴功率 kW（电机需向上选）</div></div>' +
+      '</div>' +
+      '<div class="kv">推荐风机类型：<b>' + esc(fanType) + '</b></div>' +
+      '<div class="kv">计算依据：面积 A=Q/(60×v)×余量；风量含漏风系数；全压含余量；功率 P=Q×ΔP/(3600×1000×η₁×η₂)</div>' +
+      '</div>';
+
+    h += '<div class="panel"><h3>可选除尘器型号（按处理风量匹配）</h3>';
+    if (!candidates.length) {
+      h += '<div class="note">当前参数库无覆盖 ' + Q + ' m³/h 的型号。可能需要组合多台或选更大型号，请核对工况。</div>';
+    } else {
+      candidates.forEach(function (c) {
+        h += '<div class="item' + (c.match === '直接覆盖' ? ' hit' : '') + '">' +
+          '<span class="m">' + esc(c.model) + '</span>' +
+          '<span class="badge">' + esc(c.match) + '</span>' +
+          '<div class="kv">处理风量 <b>' + esc(c.range) + '</b> m³/h · 过滤面积 <b>' + esc(c.area) + '</b> m²</div>' +
+          '<div class="src">' + esc(c.series) + '</div>' +
+          '</div>';
+      });
+    }
+    h += '</div>';
+    h += '<div class="disc">' + esc(D.meta.disclaimer) + '</div>';
+    $('result').innerHTML = h;
+    $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  /* ---- 数据来源 ---- */
+  (function renderSrc() {
+    var h = '';
+    h += panel('排放标准对照（mg/m³）', tableHtml(
+      ['标准', '颗粒物', 'SO₂', 'NOx'],
+      D.standards.map(function (s) { return [s.name, s.pm, s.so2, s.nox]; })));
+    h += '<div class="note">' + esc(D.meta.disclaimer) + ' 数据整理时间：' + esc(D.meta.updated) + '</div>';
+    $('srcBody').innerHTML = h;
+    $('disclaimer').textContent = D.meta.disclaimer;
+  })();
+})();
